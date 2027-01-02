@@ -96,6 +96,9 @@ public class SQLiteTokenizer {
         if (sql == null) {
             return;
         }
+        if (checker == null) {
+            checker = token -> {};
+        }
         int pos = 0;
         final int len = sql.length();
         int level = 0;
