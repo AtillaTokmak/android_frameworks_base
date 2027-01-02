@@ -148,4 +148,12 @@ public final class NotificationPanelView extends FrameLayout {
         /** Called when configuration changes. */
         void onConfigurationChanged(Configuration newConfig);
     }
+    @Override
+        public void setVisibility(int visibility) {
+            if (visibility != getVisibility()) {
+                android.util.Log.d("ColorCC", "NPV_VIS " + getVisibility() + " -> " + visibility,
+                        new Throwable());
+            }
+            super.setVisibility(visibility);
+    }
 }

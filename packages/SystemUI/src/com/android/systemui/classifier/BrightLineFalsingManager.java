@@ -63,7 +63,7 @@ public class BrightLineFalsingManager implements FalsingManager {
     private static final int RECENT_INFO_LOG_SIZE = 40;
     private static final int RECENT_SWIPE_LOG_SIZE = 20;
     private static final double TAP_CONFIDENCE_THRESHOLD = 0.7;
-    private static final double FALSE_BELIEF_THRESHOLD = 0.9;
+    private static final double FALSE_BELIEF_THRESHOLD = 0.97;
 
     private final FalsingDataProvider mDataProvider;
     private final LongTapClassifier mLongTapClassifier;
@@ -109,7 +109,9 @@ public class BrightLineFalsingManager implements FalsingManager {
                     "{belief=%s confidence=%s}",
                     mHistoryTracker.falseBelief(),
                     mHistoryTracker.falseConfidence()));
-            if (belief > FALSE_BELIEF_THRESHOLD && !skipFalsing(GENERIC)) {
+            if (belief > FALSE_BELIEF_THRESHOLD && !skipFalsing(GENERIC)
+                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
                 mFalsingBeliefListeners.forEach(FalsingBeliefListener::onFalse);
                 logInfo("Triggering False Event (Threshold: " + FALSE_BELIEF_THRESHOLD + ")");
             }
@@ -298,7 +300,9 @@ public class BrightLineFalsingManager implements FalsingManager {
                 // failure to be recorded in mPriorResults.
                 logDebug("False Single Tap: false (double tapped)");
                 return false;
-            } else if (mHistoryTracker.falseBelief() > TAP_CONFIDENCE_THRESHOLD) {
+            } else if (mHistoryTracker.falseBelief() > TAP_CONFIDENCE_THRESHOLD
+                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
                 mPriorResults = Collections.singleton(
                         FalsingClassifier.Result.falsed(
                                 0, getClass().getSimpleName(), "bad history"));

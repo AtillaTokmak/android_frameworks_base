@@ -2149,7 +2149,7 @@ public final class Panel extends FrameLayout {
         if (r6 != this.uiNight) {
             this.uiNight = r6;
             Glass.dark = (r6 == 32);
-            setBackgroundColor(Glass.dark ? 0x66000000 : 0x00000000);
+            setBackgroundColor(0x00000000);
             this.releaseGpu.run();
             this.backdropLogged = false;
             ColorCCBridge.themeLogs = TILES_PER_ROW;
@@ -2406,26 +2406,30 @@ public final class Panel extends FrameLayout {
                     return true;
                 }
                 if (act == MotionEvent.ACTION_MOVE
-                        && !isOverControl(this.swipeDownX, this.swipeDownY)
-                        && !this.pager.canScrollHorizontally(-1)
-                        && !ColorCCBridge.isSlidingPages()) {
+                    && !isOverControl(this.swipeDownX, this.swipeDownY)
+                    && !this.pager.canScrollHorizontally(-1)
+                    && !ColorCCBridge.isSlidingPages()) {
                     float dx = motionEvent.getRawX() - this.swipeDownX;
                     float dy = Math.abs(motionEvent.getRawY() - this.swipeDownY);
                     if (dx > this.touchSlop && dx > dy * 1.2f) {
-                        mClosingToNC = true;
-                        MotionEvent cancel = MotionEvent.obtain(motionEvent);
-                        cancel.setAction(MotionEvent.ACTION_CANCEL);
-                        super.dispatchTouchEvent(cancel);
-                        cancel.recycle();
-                        ColorCCBridge.animateHorizontalShadeSlide(false);
-                        return true;
+                        if (getParent() != null) {
+                                getParent().requestDisallowInterceptTouchEvent(true);
+                            }
+                            mClosingToNC = true;
+                            MotionEvent cancel = MotionEvent.obtain(motionEvent);
+                            cancel.setAction(MotionEvent.ACTION_CANCEL);
+                            super.dispatchTouchEvent(cancel);
+                            cancel.recycle();
+                            ColorCCBridge.animateHorizontalShadeSlide(false);
+                            return true;
+                        }
+                    }
+                if (motionEvent.getActionMasked() == 0
+                        && Boolean.FALSE.equals(collapsibleAt(motionEvent.getRawX(), motionEvent.getRawY()))) {
+                    if (getParent() != null) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
                     }
                 }
-        if (motionEvent.getActionMasked() == 0 && Boolean.FALSE.equals(collapsibleAt(motionEvent.getRawX(), motionEvent.getRawY()))) {
-            if (getParent() != null) {
-                getParent().requestDisallowInterceptTouchEvent(true);
-            }
-        }
         return super.dispatchTouchEvent(motionEvent);
     }
 
@@ -2459,13 +2463,21 @@ public final class Panel extends FrameLayout {
         }
         if (actionMasked != 1) {
             if (actionMasked == 2) {
+                if (locked() && getParent() != null && this.swipeOwner != 1) {
+                    float dx = rawX - this.swipeDownX;
+                    float dy = rawY - this.swipeDownY;
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) > this.touchSlop
+                            && (dy > 0.0f || Math.abs(dx) > Math.abs(dy))) {
+                        getParent().requestDisallowInterceptTouchEvent(true);
+                    }
+                }
                 if (this.swipeOwner == 0) {
                     int r2 = Logic.swipeOwner(rawX - this.swipeDownX, rawY - this.swipeDownY, this.touchSlop, this.pager.canScrollHorizontally(-1), this.pager.canScrollHorizontally(1));
                     this.swipeOwner = r2;
                     if (r2 != 0) {
-                    if (r2 == 1 && getParent() != null) {
-                        getParent().requestDisallowInterceptTouchEvent(true);
-                    }
+                        if (getParent() != null && r2 == 1) {
+                            getParent().requestDisallowInterceptTouchEvent(true);
+                        }
                         ColorCCBridge.log("tile swipe goes to ".concat(this.swipeOwner == 1 ? "pager" : "shade"));
                     }
                 }
@@ -3169,7 +3181,9 @@ public final class Panel extends FrameLayout {
             this.statusRow.setPivotY(this.statusRow.getHeight() / 2.0f);
             this.statusRow.setScaleX(fClamp);
             this.statusRow.setScaleY(fClamp);
-            keepStatusEdges(fClamp);
+            if (getResources().getConfiguration().orientation != 2) {
+                keepStatusEdges(fClamp);
+            }
         }
     }
 
@@ -3844,7 +3858,7 @@ public final class Panel extends FrameLayout {
         refreshActiveApps();
         this.main.removeCallbacks(this.releaseGpu);
         Glass.dark = (getResources().getConfiguration().uiMode & 48) == 32;
-        setBackgroundColor(Glass.dark ? 0x66000000 : 0x00000000);
+        setBackgroundColor(0x00000000);
         this.quickCapture = true;
         guard(new AnonymousClass35());
         this.settleWorkPending = true;
@@ -10926,7 +10940,7 @@ public final class Panel extends FrameLayout {
             int r10 = 0;
             while (r10 < 7) {
                 final int tuneIdx = r10;
-                this.tuneLines[r10] = tuneLine(context, this.tuneBox, strArr[r10], Glass.TUNE_RANGE[r10][c] * 100.0f, Glass.TUNE_RANGE[r10][1] * 100.0f, new Slider.Listener() { // from class: dev.colorcc.Panel.Editor.50
+                this.tuneLines[r10] = tuneLine(context, r10 >= 4 ? new LinearLayout(context) : this.tuneBox, strArr[r10], Glass.TUNE_RANGE[r10][c] * 100.0f, Glass.TUNE_RANGE[r10][1] * 100.0f, new Slider.Listener() { // from class: dev.colorcc.Panel.Editor.50
                     @Override // dev.colorcc.Slider.Listener
                     public final void onChange(float f, boolean z) {
                         Editor.this.m153lambda$new$7$devcolorccPanel$Editor(tuneIdx, f, z);
@@ -10951,7 +10965,7 @@ public final class Panel extends FrameLayout {
             });
             this.plainChoice = segmented2;
             linearLayout7.addView(segmented2, new LinearLayout.LayoutParams(-1, Panel.this.dp(38.0f)));
-            linearLayout7.addView(hint(context, Panel.this.word("background_blur", new Object[0])));
+            //linearLayout7.addView(hint(context, Panel.this.word("background_blur", new Object[0])));
             Segmented segmented3 = Panel.this.new Segmented(context, new String[]{Panel.this.word("light", new Object[0]), Panel.this.word("normal", new Object[0]), Panel.this.word("strong", new Object[0]), Panel.this.word("custom", new Object[0])}, new IntConsumer() { // from class: dev.colorcc.Panel.Editor.52
                 @Override // java.util.function.IntConsumer
                 public final void accept(int r1) {
@@ -10959,7 +10973,7 @@ public final class Panel extends FrameLayout {
                 }
             });
             this.blurChoice = segmented3;
-            linearLayout7.addView(segmented3, new LinearLayout.LayoutParams(-1, Panel.this.dp(38.0f)));
+            //linearLayout7.addView(segmented3, new LinearLayout.LayoutParams(-1, Panel.this.dp(38.0f)));
             LinearLayout linearLayout8 = new LinearLayout(context);
             this.blurBox = linearLayout8;
             linearLayout8.setOrientation(1);
@@ -10969,7 +10983,7 @@ public final class Panel extends FrameLayout {
                     Editor.this.m155lambda$new$9$devcolorccPanel$Editor(f, z);
                 }
             });
-            linearLayout7.addView(this.blurBox, new LinearLayout.LayoutParams(-1, -2));
+            //linearLayout7.addView(this.blurBox, new LinearLayout.LayoutParams(-1, -2));
             linearLayout7.addView(hint(context, Panel.this.word("tile_rows", new Object[0])));
             Segmented segmented4 = Panel.this.new Segmented(context, new String[]{"1", "2", "3", "4"}, new IntConsumer() { // from class: dev.colorcc.Panel.Editor.30
                 @Override // java.util.function.IntConsumer

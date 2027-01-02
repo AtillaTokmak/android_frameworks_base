@@ -197,11 +197,21 @@ public class KeyguardStatusBarView extends RelativeLayout {
     }
 
     private void updateCarrierLabelMargin() {
-        MarginLayoutParams lp = (MarginLayoutParams) mCarrierLabel.getLayoutParams();
+        RelativeLayout.LayoutParams lp = (RelativeLayout.LayoutParams) mCarrierLabel.getLayoutParams();
+        lp.removeRule(RelativeLayout.START_OF);
+        lp.removeRule(RelativeLayout.LEFT_OF);
+        lp.addRule(RelativeLayout.ALIGN_PARENT_START);
         int marginStart = calculateMargin(
-                getResources().getDimensionPixelSize(R.dimen.keyguard_carrier_text_margin),
-                mPadding.left);
+            getResources().getDimensionPixelSize(R.dimen.keyguard_carrier_text_margin),
+            mPadding.left);
         lp.setMarginStart(marginStart);
+        int maxPx = (int) TypedValue.applyDimension(
+                TypedValue.COMPLEX_UNIT_DIP, 92, getResources().getDisplayMetrics());
+        lp.width = maxPx;
+        mCarrierLabel.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
+        mCarrierLabel.setMaxWidth(maxPx);
+        mCarrierLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        mCarrierLabel.setSingleLine(true);
         mCarrierLabel.setLayoutParams(lp);
     }
 

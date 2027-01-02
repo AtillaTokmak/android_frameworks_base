@@ -16,6 +16,7 @@
 
 package com.android.systemui.keyguard.domain.interactor
 
+import com.android.systemui.qs.colorcc.ColorCCBridge
 import android.animation.ValueAnimator
 import android.util.MathUtils
 import com.android.app.animation.Interpolators
@@ -127,14 +128,13 @@ constructor(
 
         val invalidFromStates = setOf(KeyguardState.AOD, KeyguardState.DOZING)
         scope.launch("$TAG#listenForLockscreenToDreaming") {
-            keyguardInteractor.isDreamingNotDozing.filterRelevantKeyguardState().collect {
-                isDreaming ->
+            keyguardInteractor.isDreamingNotDozing.filterRelevantKeyguardState().collect { isDreaming ->
                 val isOnLockscreen =
                     transitionInteractor.finishedKeyguardState.value == KeyguardState.LOCKSCREEN
                 val transitionInfo = internalTransitionInteractor.currentTransitionInfoInternal()
                 val isTransitionInterruptible =
                     transitionInfo.to == KeyguardState.LOCKSCREEN &&
-                        !invalidFromStates.contains(transitionInfo.from)
+                            !invalidFromStates.contains(transitionInfo.from)
                 if (isDreaming && (isOnLockscreen || isTransitionInterruptible)) {
                     startTransitionTo(KeyguardState.DREAMING)
                 }
@@ -206,7 +206,7 @@ constructor(
 
                         if (
                             nextState == TransitionState.CANCELED ||
-                                nextState == TransitionState.FINISHED
+                            nextState == TransitionState.FINISHED
                         ) {
                             transitionId = null
                         }
@@ -226,8 +226,8 @@ constructor(
                                     modeOnCanceled = TransitionModeOnCanceled.REVERSE,
                                     animator =
                                         getDefaultAnimatorForTransitionsToState(
-                                                KeyguardState.LOCKSCREEN
-                                            )
+                                            KeyguardState.LOCKSCREEN
+                                        )
                                             .apply { duration = 100L },
                                 )
                             )
@@ -237,13 +237,14 @@ constructor(
                     // TODO (b/251849525): Remove statusbarstate check when that state is
                     // integrated into KeyguardTransitionRepository
                     if (
-                        // Use currentTransitionInfo to decide whether to start the transition.
+                    // Use currentTransitionInfo to decide whether to start the transition.
                         currentTransitionInfo.to == KeyguardState.LOCKSCREEN &&
-                            shadeExpansion > 0f &&
-                            shadeExpansion < 1f &&
-                            shadeRepository.legacyShadeTracking.value &&
-                            !isKeyguardUnlocked &&
-                            statusBarState == KEYGUARD
+                        shadeExpansion > 0f &&
+                        shadeExpansion < 1f &&
+                        shadeRepository.legacyShadeTracking.value &&
+                        !isKeyguardUnlocked &&
+                        statusBarState == KEYGUARD &&
+                        !ColorCCBridge.isShowingControlsPage()
                     ) {
                         transitionId =
                             startTransitionTo(
@@ -262,7 +263,7 @@ constructor(
             transitionInteractor.transitionState
                 .filter {
                     it.transitionState == TransitionState.CANCELED &&
-                        it.to == KeyguardState.PRIMARY_BOUNCER
+                            it.to == KeyguardState.PRIMARY_BOUNCER
                 }
                 .collect { transitionId = null }
         }
@@ -305,8 +306,8 @@ constructor(
             transitionInteractor.startedKeyguardTransitionStep
                 .filter {
                     it.from != KeyguardState.OCCLUDED &&
-                        it.from != KeyguardState.DREAMING &&
-                        it.to == KeyguardState.LOCKSCREEN
+                            it.from != KeyguardState.DREAMING &&
+                            it.to == KeyguardState.LOCKSCREEN
                 }
                 .collect {
                     if (keyguardInteractor.isKeyguardOccluded.value) {
@@ -322,7 +323,7 @@ constructor(
                 modeOnCanceledFromStartedStep = { startedStep ->
                     if (
                         keyguardInteractor.asleepKeyguardState.value == KeyguardState.AOD &&
-                            startedStep.from == KeyguardState.AOD
+                        startedStep.from == KeyguardState.AOD
                     ) {
                         TransitionModeOnCanceled.REVERSE
                     } else {
@@ -361,6 +362,7 @@ constructor(
                         } else {
                             TO_AOD_DURATION
                         }
+
                     KeyguardState.DOZING -> TO_DOZING_DURATION
                     KeyguardState.GLANCEABLE_HUB -> TO_GLANCEABLE_HUB_DURATION
                     else -> DEFAULT_DURATION

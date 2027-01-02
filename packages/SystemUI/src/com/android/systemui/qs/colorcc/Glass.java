@@ -136,22 +136,32 @@ final class Glass extends Drawable implements Drawable.Callback {
     }
 
     private static float tuned(int r2) {
-        int r0 = look;
-        if (r0 < 0 || r0 > 2) {
-            return 1.0f;
+            if (r2 == 4) {
+                return 0.0f;
+            }
+            if (r2 == 5) {
+                return 0.80f;
+            }
+            if (r2 == 6) {
+                return 1.75f;
+            }
+            int r0 = look;
+            if (r0 < 0 || r0 > 2) {
+                return 1.0f;
+            }
+            return tune[r0][r2];
         }
-        return tune[r0][r2];
-    }
 
-    Glass steady() {
-        this.steady = true;
-        return this;
-    }
+        Glass steady() {
+            this.steady = true;
+            return this;
+        }
 
-    Glass forNotes() {
-        this.notes = true;
-        return this;
-    }
+        Glass forNotes() {
+            this.notes = true;
+            return this;
+        }
+
 
     Glass(float f, int r6, int r7, float f2, float f3) {
         Paint paint = new Paint(1);

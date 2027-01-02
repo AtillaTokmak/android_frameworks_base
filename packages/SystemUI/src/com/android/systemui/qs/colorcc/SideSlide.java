@@ -135,7 +135,10 @@ final class SideSlide implements Choreographer.FrameCallback {
         boolean z = r0 == 2;
         String strSlideDirection = z ? ColorCCBridge.slideDirection() : null;
         boolean z2 = z && this.host.locked();
-        boolean z3 = z && (!z2 ? "DOWN".equals(strSlideDirection) : !PageSwipe.following());
+        boolean z3 = z && (!z2 ? "DOWN".equals(strSlideDirection)
+                : (!PageSwipe.following()
+                        || "LEFT".equals(strSlideDirection)
+                        || "RIGHT".equals(strSlideDirection)));
         if (z2 && !this.lockSlideLogged) {
             this.lockSlideLogged = true;
             ColorCCBridge.log("lock screen slide: direction " + strSlideDirection + ", sideways reports " + z3);

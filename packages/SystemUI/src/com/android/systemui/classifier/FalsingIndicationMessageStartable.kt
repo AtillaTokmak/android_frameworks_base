@@ -44,7 +44,9 @@ constructor(
         }
 
         falsingManager.get().addFalsingBeliefListener {
-            Toast.makeText(context, "False touch rejected", Toast.LENGTH_SHORT).show()
+            if (!com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(context)) {
+                Toast.makeText(context, "False touch rejected", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 }

@@ -688,6 +688,11 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
         final boolean isUserTrackingStarted =
                 event.getFraction() != EXPANSION_HIDDEN && event.getTracking();
 
+        boolean inColorCCControls = mNotificationContainer != null
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                        mNotificationContainer.getContext())
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage();
+
         return mKeyguardStateController.isShowing()
                 && !primaryBouncerIsOrWillBeShowing()
                 && !mKeyguardStateController.isKeyguardGoingAway()
@@ -696,6 +701,7 @@ public class StatusBarKeyguardViewManager implements RemoteInputController.Callb
                 && !mKeyguardStateController.isOccluded()
                 && !mKeyguardStateController.canDismissLockScreen()
                 && !bouncerIsAnimatingAway()
+                && !inColorCCControls
                 && !(mStatusBarStateController.getState() == StatusBarState.SHADE_LOCKED);
     }
 

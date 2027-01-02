@@ -455,29 +455,73 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                                     mPanelView.getContext())) {
                         return;
                     }
+                    mColorCCHorizontalSwiping = false;
                     setExpandImmediate(toControls);
                     if (mNotificationStackScrollLayoutController != null) {
                         mNotificationStackScrollLayoutController.setShouldShowShelfOnly(
-                                toControls && !mSplitShadeEnabled);
+                            toControls && !mSplitShadeEnabled);
                     }
                     setExpansionHeight(toControls ? mMaxExpansionHeight : mMinExpansionHeight);
+                    if (!toControls
+                            && mBarState == KEYGUARD
+                            && com.android.systemui.qs.colorcc.ColorCCBridge.isCompletingHorizontalSlideAnim()
+                            && mLockscreenShadeTransitionController != null) {
+                        mLockscreenShadeTransitionController.goToLockedShade(null, false);
+                    } else if (!toControls
+                        && mPanelViewControllerLazy != null
+                        && (mBarState == KEYGUARD || mShadeExpandedFraction > 0.01f)) {
+                    mPanelViewControllerLazy.get().setExpandedFraction(1f);
+                    }
+                    if (!toControls && mPanelViewControllerLazy != null) {
+                        mPanelViewControllerLazy.get().setKeyguardStatusBarAlpha(-1f);
+                    }
+                    if (!toControls && mKeyguardStatusBar != null) {
+                        mKeyguardStatusBar.setVisibility(android.view.View.VISIBLE);
+                        mKeyguardStatusBar.setAlpha(1f);
+                        mKeyguardStatusBar.setTranslationY(0f);
+                    }
                     syncColorCCNotificationStackVisibility();
                     if (!toControls && mNotificationStackScrollLayoutController != null) {
                         android.view.View nsslView = mNotificationStackScrollLayoutController.getView();
                         if (nsslView != null) {
-                            float shift = Math.max(1f, mPanelView.getWidth()) * 0.45f;
                             nsslView.animate().cancel();
                             nsslView.setVisibility(android.view.View.VISIBLE);
-                            nsslView.setTranslationX(-shift);
-                            nsslView.setAlpha(0f);
-                            nsslView.animate()
-                                    .translationX(0f)
-                                    .alpha(1f)
-                                    .setDuration(260L)
-                                    .setInterpolator(new android.view.animation.PathInterpolator(
-                                            0.2f, 0.0f, 0.0f, 1.0f))
-                                    .start();
+                            nsslView.setTranslationX(0f);
+                            nsslView.setTranslationY(0f);
+                            nsslView.setScaleX(1f);
+                            nsslView.setScaleY(1f);
+                            nsslView.setAlpha(1f);
+                            nsslView.requestLayout();
                         }
+                        mPanelView.post(() -> {
+                            if (!com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
+                                        if (mShadeExpandedFraction < 0.99f
+                                                && (mBarState == KEYGUARD
+                                                        || mShadeExpandedFraction > 0.01f)
+                                                && mPanelViewControllerLazy != null) {
+                                            mPanelViewControllerLazy.get().setExpandedFraction(1f);
+                                        }
+                                        if (mPanelViewControllerLazy != null) {
+                                            mPanelViewControllerLazy.get().setKeyguardStatusBarAlpha(-1f);
+                                        }
+                                        if (mKeyguardStatusBar != null) {
+                                            mKeyguardStatusBar.setVisibility(android.view.View.VISIBLE);
+                                            mKeyguardStatusBar.setAlpha(1f);
+                                            mKeyguardStatusBar.setTranslationY(0f);
+                                        }
+                            syncColorCCNotificationStackVisibility();
+                            android.view.View v = mNotificationStackScrollLayoutController.getView();
+                            if (v != null) {
+                                android.util.Log.d("ColorCCSwipe",
+                                        "POST_NC barState=" + mBarState
+                                                + " shadeExp=" + mShadeExpandedFraction
+                                                + " qsExp=" + mExpansionHeight
+                                                + " nsslVis=" + v.getVisibility()
+                                                + " alpha=" + v.getAlpha());
+                                }
+                            }
+                        });
                     }
                 });
         mSlopMultiplier = configuration.getScaledAmbiguousGestureMultiplier();
@@ -759,6 +803,11 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
     }
 
     private boolean isQsFalseTouch() {
+        if (mPanelView != null
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                        mPanelView.getContext())) {
+            return false;
+        }
         if (mFalsingManager.isClassifierEnabled()) {
             return mFalsingManager.isFalseTouch(Classifier.QUICK_SETTINGS);
         }
@@ -1031,7 +1080,20 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
     }
 
     void setBarState(int barState) {
+        int prevState = mBarState;
         mBarState = barState;
+        if (barState == KEYGUARD && prevState != KEYGUARD) {
+            mColorCCHorizontalSwiping = false;
+            mColorCCGestureConsumed = false;
+            if (mPanelView != null
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                    mPanelView.getContext())) {
+                        com.android.systemui.qs.colorcc.ColorCCBridge.onHorizontalShadeSlideEnd(false);
+            setExpandImmediate(false);
+            setExpansionHeight(mMinExpansionHeight);
+            syncColorCCNotificationStackVisibility();
+            }
+        }
     }
 
     /** */
@@ -1083,7 +1145,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         mPanelView.getContext())) {
             if (!com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()
                     && !mAnimating) {
-                if (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()) {
+                        if (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()) {
                     float targetHeight = mMinExpansionHeight
                             + MathUtils.constrain(expandedFraction, 0f, 1f)
                                     * (mMaxExpansionHeight - mMinExpansionHeight);
@@ -1116,26 +1178,87 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                     nsslView.setAlpha(1f);
                     nsslView.setTranslationX(0f);
                     nsslView.setBackgroundColor(0x00000000);
+                    mPanelView.setBackgroundColor(0x00000000);
+                    return;
+                }
+                nsslView.setBackgroundColor(0x00000000);
+                if (mBarState == KEYGUARD) {
+                                    boolean isDarkKg = (mPanelView.getResources().getConfiguration().uiMode & 48) == 32;
+                                    boolean kgControlsOpen = getExpanded()
+                                            && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage();
+                                    mNotificationStackScrollLayoutController.setShouldShowShelfOnly(false);
+                                    if (kgControlsOpen) {
+                                        if (nsslView.getVisibility() != android.view.View.INVISIBLE) {
+                                            nsslView.setVisibility(android.view.View.INVISIBLE);
+                                        }
+                                        nsslView.setAlpha(0f);
+                                    } else {
+                                        if (nsslView.getVisibility() != android.view.View.VISIBLE) {
+                                            nsslView.setVisibility(android.view.View.VISIBLE);
+                                        }
+                                        nsslView.setAlpha(1f);
+                                    }
+                                    nsslView.setTranslationX(0f);
+                                    int kgDimAlpha = (isDarkKg && kgControlsOpen)
+                                            ? (int) (0x66 * MathUtils.constrain(
+                                                    com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction(), 0f, 1f))
+                                            : 0;
+                                    mPanelView.setBackgroundColor(kgDimAlpha << 24);
+                                    if (!getExpanded()) {
+                                        mPanelView.setBackgroundColor(0x00000000);
+                                        mDepthController.setQsPanelExpansion(0f);
+                                        mShadeHeaderController.setShadeExpandedFraction(0f);
+                                        mShadeHeaderController.setQsExpandedFraction(0f);
+                                        mShadeHeaderController.setQsVisible(false);
+                                        if (mPanelViewControllerLazy != null) {
+                                            mPanelViewControllerLazy.get().setKeyguardStatusBarAlpha(-1f);
+                                        }
+                                        if (mKeyguardStatusBar != null) {
+                                            mKeyguardStatusBar.setVisibility(android.view.View.VISIBLE);
+                                            mKeyguardStatusBar.setAlpha(1f);
+                                            mKeyguardStatusBar.setTranslationY(0f);
+                                        }
+                                    }
                     return;
                 }
                 boolean isDark = (mPanelView.getResources().getConfiguration().uiMode & 48) == 32;
-                nsslView.setBackgroundColor(isDark ? 0x66000000 : 0x00000000);
-        if (com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
-            float controlsFrac =
-                    com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction();
-            mNotificationStackScrollLayoutController.setShouldShowShelfOnly(false);
-            if (nsslView.getVisibility() != android.view.View.VISIBLE) {
-                nsslView.setVisibility(android.view.View.VISIBLE);
-            }
-            nsslView.setAlpha(MathUtils.constrain(1f - controlsFrac * 1.15f, 0f, 1f));
-            nsslView.setTranslationX(-controlsFrac * Math.max(1, mPanelView.getWidth()) * 0.35f);
-        } else if (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()) {
+                boolean showDim = isDark && (
+                        ((mBarState == SHADE
+                                || mBarState == com.android.systemui.statusbar.StatusBarState.SHADE_LOCKED)
+                                && mShadeExpandedFraction > 0.01f)
+                        || (getExpanded()
+                                && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()));
+                float dimFrac = Math.max(mShadeExpandedFraction,
+                        com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction());
+                int dimAlpha = showDim
+                        ? (int) (0x66 * MathUtils.constrain(dimFrac, 0f, 1f))
+                        : 0;
+                mPanelView.setBackgroundColor(dimAlpha << 24);
+                if (com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
+                    float controlsFrac =
+                            com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction();
+                    mNotificationStackScrollLayoutController.setShouldShowShelfOnly(false);
+                    if (nsslView.getVisibility() != android.view.View.VISIBLE) {
+                        nsslView.setVisibility(android.view.View.VISIBLE);
+                    }
+                    nsslView.setAlpha(MathUtils.constrain(1f - controlsFrac * 1.15f, 0f, 1f));
+                    nsslView.setTranslationX(-controlsFrac * Math.max(1, mPanelView.getWidth()) * 0.35f);
+                    if (controlsFrac > 0.01f) {
+                        mShadeHeaderController.setShadeExpandedFraction(1f);
+                        mShadeHeaderController.setQsExpandedFraction(1f);
+                        mShadeHeaderController.setQsVisible(true);
+                    }
+                } else if (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                        && getExpanded()) {
             mNotificationStackScrollLayoutController.setShouldShowShelfOnly(!mSplitShadeEnabled);
             nsslView.setAlpha(0f);
             nsslView.setTranslationX(0f);
             if (nsslView.getVisibility() != android.view.View.INVISIBLE) {
                 nsslView.setVisibility(android.view.View.INVISIBLE);
             }
+            mShadeHeaderController.setShadeExpandedFraction(1f);
+            mShadeHeaderController.setQsExpandedFraction(1f);
+            mShadeHeaderController.setQsVisible(true);
         } else {
             mNotificationStackScrollLayoutController.setShouldShowShelfOnly(false);
             if (nsslView.getVisibility() != android.view.View.VISIBLE) {
@@ -1143,6 +1266,10 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             }
             nsslView.setAlpha(1f);
             nsslView.setTranslationX(0f);
+            if (getExpanded()) {
+                mShadeHeaderController.setShadeExpandedFraction(1f);
+                mShadeHeaderController.setQsVisible(true);
+            }
         }
     }
 
@@ -1168,20 +1295,24 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         mColorCCGestureConsumed = false;
         mColorCCSwipeFromControls =
                 com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage();
-        if (isFullyCollapsed) {
-            int topPullZoneHeight = Math.max(mStatusBarMinHeight * 2,
-                    (int) (72 * mResources.getDisplayMetrics().density));
-            boolean isInTopPullZone = event.getY() < topPullZoneHeight
-                    || event.getRawY() < topPullZoneHeight;
-            MotionEvent downEv = event;
-            if (event.getActionMasked() != MotionEvent.ACTION_DOWN) {
-                downEv = MotionEvent.obtain(event);
-                downEv.setAction(MotionEvent.ACTION_DOWN);
-            }
-            boolean openQs = isInTopPullZone && isOpenQsEvent(downEv);
-            if (downEv != event) {
-                downEv.recycle();
-            }
+                if (isFullyCollapsed || (mBarState == KEYGUARD && !getExpanded())) {
+                    int topPullZoneHeight = (mBarState == KEYGUARD)
+                            ? (int) (Math.max(1, mPanelView.getHeight()) * 0.32f)
+                            : Math.max(mStatusBarMinHeight * 2,
+                                    (int) (72 * mResources.getDisplayMetrics().density));
+                    boolean isInTopPullZone = event.getY() < topPullZoneHeight
+                            || event.getRawY() < topPullZoneHeight;
+                    boolean isRightHalf = event.getRawX() >= Math.max(1, mPanelView.getWidth()) * 0.5f;
+                    MotionEvent downEv = event;
+                    if (event.getActionMasked() != MotionEvent.ACTION_DOWN) {
+                        downEv = MotionEvent.obtain(event);
+                        downEv.setAction(MotionEvent.ACTION_DOWN);
+                    }
+                    boolean openQs = isInTopPullZone
+                            && (mBarState == KEYGUARD ? isRightHalf : isOpenQsEvent(downEv));
+                    if (downEv != event) {
+                        downEv.recycle();
+                    }
             com.android.systemui.qs.colorcc.ColorCCBridge.onDualShadePullStart(openQs);
             setExpandImmediate(openQs);
             mNotificationStackScrollLayoutController.setShouldShowShelfOnly(
@@ -1302,12 +1433,21 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         mShadeRepository.setQsExpansion(qsExpansionFraction);
 
         // TODO (b/265193930): remove dependency on NPVC
-        float shadeExpandedFraction = mBarState == KEYGUARD
-                ? getLockscreenShadeDragProgress()
-                : mShadeExpandedFraction;
+        boolean colorCCControls = mPanelView != null
+                        && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                                mPanelView.getContext())
+                        && (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                                || (com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()
+                                        && com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction() > 0.01f))
+                        && (mBarState == KEYGUARD
+                                ? (getExpanded() && qsExpansionFraction > 0.01f)
+                                : mShadeExpandedFraction > 0.01f);
+        float shadeExpandedFraction = colorCCControls
+                ? 1f
+                : (mBarState == KEYGUARD ? getLockscreenShadeDragProgress() : mShadeExpandedFraction);
         mShadeHeaderController.setShadeExpandedFraction(shadeExpandedFraction);
-        mShadeHeaderController.setQsExpandedFraction(qsExpansionFraction);
-        mShadeHeaderController.setQsVisible(mVisible);
+        mShadeHeaderController.setQsExpandedFraction(colorCCControls ? 1f : qsExpansionFraction);
+        mShadeHeaderController.setQsVisible(colorCCControls || mVisible);
 
         // Update the light bar
         mLightBarController.setQsExpanded(mFullyExpanded);
@@ -1930,6 +2070,12 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         if (mPanelView != null
                 && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
                         mPanelView.getContext())) {
+            if (mColorCCGestureConsumed && action != MotionEvent.ACTION_DOWN) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    mColorCCGestureConsumed = false;
+                }
+                return true;
+            }
             if ((action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL)
                     && (mColorCCHorizontalSwiping
                             || com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages())) {
@@ -1976,6 +2122,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         ? false
                         : onNotifCard;
                         if (!mColorCCGestureConsumed
+                                && mBarState != KEYGUARD
                                 && !mColorCCHorizontalSwiping
                                 && !blocked
                                 && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()
@@ -2152,6 +2299,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         ? false
                         : onNotifCard;
                         if (!mColorCCGestureConsumed
+                                && mBarState != KEYGUARD
                                 && !mColorCCHorizontalSwiping
                                 && !blocked
                                 && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()
@@ -2405,9 +2553,12 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
             } else {
                 logQsSwipeDown(y);
             }
-        } else if (vel < 0) {
-            mFalsingManager.isFalseTouch(QS_COLLAPSE);
-        }
+        } else if (vel < 0
+                && (mPanelView == null
+                        || !com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                                mPanelView.getContext()))) {
+                    mFalsingManager.isFalseTouch(QS_COLLAPSE);
+                }
 
         int flingType;
         if (expandsQs && !isCancelMotionEvent) {

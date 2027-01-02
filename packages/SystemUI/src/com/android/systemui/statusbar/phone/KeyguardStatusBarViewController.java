@@ -665,8 +665,17 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
             return;
         }
 
-        float alphaQsExpansion = 1 - Math.min(
-                1, mShadeViewStateProvider.getLockscreenShadeDragProgress() * 2);
+        float dragProgress = mShadeViewStateProvider.getLockscreenShadeDragProgress();
+        float alphaQsExpansion = 1 - Math.min(1, dragProgress * 2);
+        if (mKeyguardStatusBarAnimateAlpha < 1f
+                && !mDozing
+                && !mKeyguardStateController.isPrimaryBouncerShowing()
+                && dragProgress < 0.05f
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(mView.getContext())
+                && !com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
+            mKeyguardStatusBarAnimateAlpha = 1f;
+        }
 
         float newAlpha;
         if (mExplicitAlphaByCommunal != -1) {
@@ -698,9 +707,21 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
                         && !hideForBypass
                         && !mDisableStateTracker.isDisabled()
                         ? View.VISIBLE : View.INVISIBLE;
+        if (newVisibility != View.VISIBLE && !mDozing
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(mView.getContext())) {
+            android.util.Log.d("ColorCC",
+                    "KSBV_HIDE alpha=" + newAlpha
+                            + " contents=" + getKeyguardContentsAlpha()
+                            + " drag=" + mShadeViewStateProvider.getLockscreenShadeDragProgress()
+                            + " exp=" + mExplicitAlpha
+                            + " anim=" + mKeyguardStatusBarAnimateAlpha
+                            + " hun=" + mKeyguardHeadsUpShowingAmount
+                            + " bouncer=" + mKeyguardStateController.isPrimaryBouncerShowing()
+                            + " bypass=" + hideForBypass
+                            + " dis=" + mDisableStateTracker.isDisabled());
+        }
         updateViewState(newAlpha, newVisibility);
     }
-
     /**
      * Updates the {@link KeyguardStatusBarView} state based on the provided values.
      */
@@ -714,7 +735,21 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
             visibility = View.INVISIBLE;
         }
         mView.setAlpha(alpha);
+        mView.setAlpha(alpha);
         mView.setVisibility(visibility);
+        mView.post(() -> {
+            if (mView.isShown()) return;
+            StringBuilder sb = new StringBuilder("KSBV_PARENT");
+            Object v = mView;
+            while (v instanceof View) {
+                View view = (View) v;
+                sb.append(" > ").append(view.getClass().getSimpleName())
+                    .append("#").append(Integer.toHexString(view.getId()))
+                    .append(" vis=").append(view.getVisibility());
+                v = view.getParent();
+            }
+            android.util.Log.d("ColorCC", sb.toString());
+        });
     }
 
     /**
@@ -735,9 +770,18 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
     private float getKeyguardContentsAlpha() {
         float alpha;
         if (isKeyguardShowing()) {
+            float panelExpandedHeight = mShadeViewStateProvider.getPanelViewExpandedHeight();
+            if (panelExpandedHeight <= 1f
+                    && !mDozing
+                    && mShadeViewStateProvider.getLockscreenShadeDragProgress() < 0.05f
+                    && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                            mView.getContext())
+                    && !com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()) {
+                return 1f;
+            }
             // When on Keyguard, we hide the header as soon as we expanded close enough to the
             // header
-            alpha = mShadeViewStateProvider.getPanelViewExpandedHeight()
+            alpha = panelExpandedHeight
                     / (mView.getHeight() + mNotificationsHeaderCollideDistance);
         } else {
             // In SHADE_LOCKED, the top card is already really close to the header. Hide it as

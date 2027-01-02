@@ -1378,6 +1378,11 @@ public final class NotificationPanelViewController implements
     @VisibleForTesting
     void flingToHeight(float vel, boolean expand, float target,
             float collapseSpeedUpFactor, boolean expandBecauseOfFalsing) {
+        if (mBarState == KEYGUARD) {
+            android.util.Log.d("ColorCC", "NPV_FLING expand=" + expand
+                    + " vel=" + vel + " target=" + target
+                    + " frac=" + mExpandedFraction, new Throwable());
+        }
         mQsController.setLastShadeFlingWasExpanding(expand);
         mHeadsUpTouchHelper.notifyFling(!expand);
         mKeyguardStateController.notifyPanelFlingStart(!expand /* flingingToDismiss */);
@@ -1511,6 +1516,7 @@ public final class NotificationPanelViewController implements
         // expandImmediate should be always reset at the end of animation
         mQsController.setExpandImmediate(false);
         mShadeRepository.setCurrentFling(null);
+
     }
 
     private boolean isInContentBounds(float x, float y) {
@@ -3007,6 +3013,12 @@ public final class NotificationPanelViewController implements
      */
     private boolean isFalseTouch(float x, float y,
             @Classifier.InteractionType int interactionType) {
+        if (mView != null
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                        mView.getContext())
+                && interactionType != Classifier.UNLOCK) {
+            return false;
+        }
         if (mFalsingManager.isClassifierEnabled()) {
             return mFalsingManager.isFalseTouch(interactionType);
         }
@@ -3025,6 +3037,14 @@ public final class NotificationPanelViewController implements
 
     private void fling(float vel, boolean expand, float collapseSpeedUpFactor,
             boolean expandBecauseOfFalsing) {
+        // ColorCC: kilit ekraninda QS'i kapatirken panelin kendisi kapanmasin.
+        if (!expand && mBarState == KEYGUARD && mQsController.getExpanded()
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
+                        mView.getContext())) {
+            com.android.systemui.qs.colorcc.ColorCCBridge.animateKeyguardClose();
+            expand = true;
+            vel = 0f;
+        }
         float target = expand ? getMaxPanelTransitionDistance() : 0;
         if (!expand) {
             setClosing(true);

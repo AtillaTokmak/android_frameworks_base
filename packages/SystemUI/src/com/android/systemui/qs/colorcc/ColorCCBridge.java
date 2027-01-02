@@ -107,32 +107,47 @@ public final class ColorCCBridge {
 
     private static final File CRASHES = new File("/data/user_de/0/com.android.systemui/files/colorcc_crashes");
 
+    private static volatile boolean sEnabledCache;
+    private static volatile long sEnabledCacheMs;
+
     private ColorCCBridge() {
     }
 
     public static boolean isColorCCEnabled(Context context) {
-            String defaultQs = android.os.SystemProperties.get("ro.blaze.default_qs", "rising");
-            boolean defaultUseColorCC = "colorcc".equalsIgnoreCase(defaultQs);
-            if (context == null) return defaultUseColorCC;
-            if (readCrashes() >= MAX_CRASHES) {
-                return false;
-            }
-            try {
-                return Settings.Secure.getIntForUser(
-                        context.getContentResolver(),
-                        SETTING_USE_COLORCC,
-                        defaultUseColorCC ? 1 : 0,
-                        UserHandle.USER_CURRENT) != 0;
-            } catch (Throwable unused) {
-                return defaultUseColorCC;
-            }
+        long now = android.os.SystemClock.uptimeMillis();
+        if (sEnabledCacheMs != 0L && (now - sEnabledCacheMs) < 1000L) {
+            return sEnabledCache;
         }
+        String defaultQs = android.os.SystemProperties.get("ro.blaze.default_qs", "rising");
+        boolean defaultUseColorCC = "colorcc".equalsIgnoreCase(defaultQs);
+        if (context == null) return defaultUseColorCC;
+        if (readCrashes() >= MAX_CRASHES) {
+            sEnabledCache = false;
+            sEnabledCacheMs = now;
+            return false;
+        }
+        boolean enabled;
+        try {
+            enabled = Settings.Secure.getIntForUser(
+                    context.getContentResolver(),
+                    SETTING_USE_COLORCC,
+                    defaultUseColorCC ? 1 : 0,
+                    UserHandle.USER_CURRENT) != 0;
+        } catch (Throwable unused) {
+            enabled = defaultUseColorCC;
+        }
+        sEnabledCache = enabled;
+        sEnabledCacheMs = now;
+        return enabled;
+    }
 
     public static void setColorCCEnabled(Context context, boolean enabled) {
         if (context == null) return;
         if (enabled) {
             clearCrashes();
         }
+        sEnabledCache = enabled;
+        sEnabledCacheMs = android.os.SystemClock.uptimeMillis();
         try {
             Settings.Secure.putIntForUser(
                     context.getContentResolver(),
@@ -146,20 +161,20 @@ public final class ColorCCBridge {
     }
 
     public static void applyVisibilityMode() {
-        Panel p = panel;
-        View compose = composeQsView;
-        if (p == null) return;
-        boolean enabled = isColorCCEnabled(p.getContext());
-        if (compose != null) {
-            compose.setVisibility(enabled ? View.GONE : View.VISIBLE);
-            compose.setAlpha(enabled ? 0f : 1f);
+            Panel p = panel;
+            View compose = composeQsView;
+            if (p == null) return;
+            boolean enabled = isColorCCEnabled(p.getContext());
+            if (compose != null) {
+                compose.setVisibility(enabled ? View.GONE : View.VISIBLE);
+                compose.setAlpha(enabled ? 0f : 1f);
+            }
+            if (!enabled) {
+                p.setVisibility(View.GONE);
+            } else {
+                p.requestUpdate();
+            }
         }
-        if (!enabled) {
-            p.setVisibility(View.GONE);
-        } else {
-            p.requestUpdate();
-        }
-    }
 
     public static synchronized void attachToQsContainer(
             ViewGroup container,
@@ -386,11 +401,59 @@ public final class ColorCCBridge {
     }
     private static android.animation.ValueAnimator sSlideAnimator;
         private static boolean sSlideAnimatorCanceled;
+        private static boolean sFromHorizontalSlideAnim;
         private static java.util.function.Consumer<Boolean> sPageSwitchListener;
+
+            public static boolean isCompletingHorizontalSlideAnim() {
+                return sFromHorizontalSlideAnim;
+            }
 
             public static void setPageSwitchListener(java.util.function.Consumer<Boolean> listener) {
                 sPageSwitchListener = listener;
             }
+        private static boolean sKeyguardClosing;
+
+        public static void animateKeyguardClose() {
+            final Panel p = panel;
+            if (p == null) {
+                onHorizontalShadeSlideEnd(false);
+                return;
+            }
+            if (sSlideAnimator != null) {
+                sSlideAnimatorCanceled = true;
+                sSlideAnimator.cancel();
+            }
+            final float rawStart = Math.max(qsExpansion, shadeFraction);
+            final float start = rawStart > 0.05f ? Math.min(1.0f, rawStart) : 1.0f;
+            final android.animation.ValueAnimator anim =
+                    android.animation.ValueAnimator.ofFloat(0.0f, 1.0f);
+            anim.setDuration(520L);
+            anim.setInterpolator(
+                    new android.view.animation.PathInterpolator(0.25f, 0.0f, 0.10f, 1.0f));
+            anim.addUpdateListener(a -> {
+                float f = (Float) a.getAnimatedValue();
+                float v = start * (1.0f - f);
+                qsExpansion = v;
+                shadeFraction = v;
+                p.onShadeExpansion(v);
+                p.requestUpdate();
+                p.postInvalidateOnAnimation();
+            });
+            anim.addListener(new android.animation.AnimatorListenerAdapter() {
+                @Override
+                public void onAnimationEnd(android.animation.Animator animation) {
+                    sKeyguardClosing = false;
+                    // Baska bir gecis bu animasyonu iptal ettiyse dokunma.
+                    if (sSlideAnimator != anim) return;
+                    sSlideAnimator = null;
+                    onHorizontalShadeSlideEnd(false);
+                }
+            });
+            sSlideAnimator = anim;
+            sKeyguardClosing = true;
+            anim.start();
+        }
+
         public static void animateHorizontalShadeSlide(final boolean toControls) {
                 Panel p = panel;
                 if (p == null) {
@@ -403,7 +466,7 @@ public final class ColorCCBridge {
                     sSlideAnimator = null;
                 }
                 sSlideAnimatorCanceled = false;
-                final float shift = Math.max(1f, p.getWidth()) * 0.42f;
+                final float shift = Math.max(1f, p.getWidth()) * 0.65f;
                 p.setVisibility(View.VISIBLE);
                 p.setTranslationY(0.0f);
                 p.setTranslationX(toControls ? shift : 0.0f);
@@ -440,7 +503,12 @@ public final class ColorCCBridge {
                     public void onAnimationEnd(android.animation.Animator animation) {
                         sSlideAnimator = null;
                         if (!sSlideAnimatorCanceled) {
-                            onHorizontalShadeSlideEnd(toControls);
+                            sFromHorizontalSlideAnim = true;
+                            try {
+                                onHorizontalShadeSlideEnd(toControls);
+                            } finally {
+                                sFromHorizontalSlideAnim = false;
+                            }
                         }
                     }
                 });
@@ -460,6 +528,8 @@ public final class ColorCCBridge {
                 draggedFraction = 0.0f;
                 PageSwipe.touching = false;
                 PageSwipe.onNativeSlideEnd();
+                //onHorizontalShadeSlide(1.0f, landedOnControls);
+                sSlideAnimatorCanceled = false;
                 Panel p = panel;
                 if (p != null) {
                     p.setTranslationX(0.0f);
@@ -471,13 +541,14 @@ public final class ColorCCBridge {
                     p.onShadeExpansion(landedOnControls ? 1.0f : 0.0f);
                     p.requestUpdate();
                     p.postInvalidateOnAnimation();
-                    if (sPageSwitchListener != null) {
-                        sPageSwitchListener.accept(landedOnControls);
-                    }
+                }
+                if (sPageSwitchListener != null) {
+                    sPageSwitchListener.accept(landedOnControls);
                 }
             }
 
     public static void onQsExpansionChanged(float qsExp, float panelExp) {
+        if (sKeyguardClosing) return;
         qsExpansion = Logic.clamp(qsExp);
         shadeFraction = Logic.clamp(panelExp);
         if (panelExp <= 0.001f && qsExp <= 0.001f) {
@@ -752,7 +823,7 @@ public final class ColorCCBridge {
         Drawable drawable = shadeBlur;
         if (drawable != null && (drawable.getCallback() instanceof View)
                 && ((View) drawable.getCallback()).getBackground() == drawable) {
-            int r0 = shadeBlurFresh ? Math.round(shadeBlurWanted * 255.0f) : 0;
+            int r0 = Math.round(shadeBlurWanted * 255.0f);
             if (drawable.getAlpha() != r0) {
                 drawable.setAlpha(r0);
             }

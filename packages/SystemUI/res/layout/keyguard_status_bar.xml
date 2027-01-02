@@ -74,20 +74,23 @@
         android:visibility="gone" />
 
     <com.android.keyguard.CarrierText
-        android:id="@+id/keyguard_carrier_text"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:paddingTop="@dimen/status_bar_padding_top"
-        android:layout_marginStart="@dimen/keyguard_carrier_text_margin"
-        android:layout_toStartOf="@id/status_icon_area"
-        android:gravity="center_vertical"
-        android:ellipsize="marquee"
-        android:textDirection="locale"
-        android:textAppearance="@style/TextAppearance.StatusBar.Default"
-        android:textColor="?attr/wallpaperTextColorSecondary"
-        android:singleLine="true"
-        systemui:showMissingSim="true"
-        systemui:showAirplaneMode="true"
-        systemui:debugLocation="Keyguard" />
+            android:id="@+id/keyguard_carrier_text"
+            android:layout_width="90dp"
+            android:layout_height="match_parent"
+            android:layout_alignParentStart="true"
+            android:paddingTop="@dimen/status_bar_padding_top"
+            android:layout_marginStart="@dimen/keyguard_carrier_text_margin"
+            android:gravity="start|center_vertical"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:focusable="true"
+            android:focusableInTouchMode="true"
+            android:textDirection="locale"
+            android:textAppearance="@style/TextAppearance.StatusBar.Default"
+            android:textColor="?attr/wallpaperTextColorSecondary"
+            android:singleLine="true"
+            systemui:showMissingSim="true"
+            systemui:showAirplaneMode="true"
+            systemui:debugLocation="Keyguard" />
 
 </com.android.systemui.statusbar.phone.KeyguardStatusBarView>
