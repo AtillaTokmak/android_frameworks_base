@@ -107,18 +107,22 @@ class ClockStyle @JvmOverloads constructor(
                 Intent.ACTION_SCREEN_ON -> {
                     forceTimeUpdate()
                     if (!isDozing && aodAnimEnabled &&
-                        android.os.SystemClock.uptimeMillis() - lastWakeAnimMillis > 500L) {
+                        android.os.SystemClock.uptimeMillis() - lastWakeAnimMillis > 500L
+                    ) {
                         animateAodTransition(false)
                     }
                 }
+
                 Intent.ACTION_TIME_TICK,
                 Intent.ACTION_TIME_CHANGED,
                 DOZE_PULSE_ACTION -> onTimeChanged()
+
                 Intent.ACTION_POWER_CONNECTED -> {
                     if (clockWobbleOnChargeEnabled && !isDozing) {
                         startWobbleAnimation()
                     }
                 }
+
                 Intent.ACTION_POWER_DISCONNECTED -> cancelWobbleAnimation()
             }
         }
@@ -247,6 +251,7 @@ class ClockStyle @JvmOverloads constructor(
             CLOCK_SOURCE_KEY -> {
                 updateClockView()
             }
+
             CLOCK_STYLE_KEY -> {
                 clockStyle = TunerService.parseInteger(newValue, DEFAULT_STYLE)
                 if (clockStyle != 0) {
@@ -259,38 +264,46 @@ class ClockStyle @JvmOverloads constructor(
                 }
                 updateClockView()
             }
+
             CLOCK_COLOR_MODE_KEY -> {
                 colorMode = newValue ?: COLOR_MODE_DEFAULT
                 applyClockColors()
             }
+
             CLOCK_CUSTOM_COLOR_KEY -> {
                 customColor = TunerService.parseInteger(newValue, DEFAULT_CUSTOM_COLOR)
                 if (colorMode == COLOR_MODE_CUSTOM) applyClockColors()
             }
+
             CLOCK_TEXT_OPACITY_KEY -> {
                 clockOpacity = TunerService.parseInteger(newValue, DEFAULT_OPACITY)
                     .coerceIn(0, 100)
                 applyClockAlpha()
             }
+
             CLOCK_FRAME_MARGIN_TOP_KEY -> {
                 clockFrameMarginTop = TunerService.parseInteger(newValue, DEFAULT_MARGIN_TOP)
                     .coerceIn(0, 200)
                 updateClockFrameMargin()
             }
+
             CLOCK_SIZE_KEY -> {
                 clockSizeScale = TunerService.parseInteger(newValue, DEFAULT_CLOCK_SIZE)
                     .coerceIn(MIN_CLOCK_SIZE, MAX_CLOCK_SIZE)
                 applyClockScale()
             }
+
             CLOCK_AOD_ANIM_KEY -> {
                 aodAnimEnabled = TunerService.parseInteger(newValue, 1) != 0
             }
+
             CLOCK_ALBUM_ART_COLOR_KEY -> {
                 val wasEnabled = albumArtColorEnabled
                 albumArtColorEnabled = TunerService.parseInteger(newValue, 0) != 0
                 when {
                     albumArtColorEnabled && !wasEnabled ->
                         MediaSessionManager.get().addListener(mediaDataListener)
+
                     !albumArtColorEnabled && wasEnabled -> {
                         runCatching { MediaSessionManager.get().removeListener(mediaDataListener) }
                         currentAlbumColor = null
@@ -298,32 +311,39 @@ class ClockStyle @JvmOverloads constructor(
                 }
                 applyClockColors()
             }
+
             CLOCK_WOBBLE_ON_CHARGE_KEY -> {
                 clockWobbleOnChargeEnabled = TunerService.parseInteger(newValue, 1) != 0
                 if (!clockWobbleOnChargeEnabled) cancelWobbleAnimation()
             }
+
             CLOCK_FRAME_MARGIN_START_KEY -> {
                 clockFrameMarginStart = TunerService.parseInteger(newValue, DEFAULT_MARGIN_START)
                     .coerceIn(-200, 200)
                 updateClockFrameMargin()
             }
+
             CLOCK_GRADIENT_ENABLED_KEY -> {
                 gradientEnabled = TunerService.parseInteger(newValue, 0) != 0
                 applyClockColors()
             }
+
             CLOCK_GRADIENT_COLOR_START_KEY -> {
                 gradientColorStart = TunerService.parseInteger(newValue, DEFAULT_GRADIENT_COLOR_START)
                 if (gradientEnabled) applyClockColors()
             }
+
             CLOCK_GRADIENT_COLOR_END_KEY -> {
                 gradientColorEnd = TunerService.parseInteger(newValue, DEFAULT_GRADIENT_COLOR_END)
                 if (gradientEnabled) applyClockColors()
             }
+
             CLOCK_GRADIENT_ANCHOR_Y_KEY -> {
                 gradientAnchorY = TunerService.parseInteger(newValue, DEFAULT_GRADIENT_ANCHOR_Y)
                     .coerceIn(0, 100)
                 if (gradientEnabled) applyClockColors()
             }
+
             CLOCK_GRADIENT_RADIUS_KEY -> {
                 gradientRadius = TunerService.parseInteger(newValue, DEFAULT_GRADIENT_RADIUS)
                     .coerceIn(MIN_GRADIENT_RADIUS, MAX_GRADIENT_RADIUS)
@@ -517,6 +537,7 @@ class ClockStyle @JvmOverloads constructor(
                 textClocks.add(root)
                 styledTextViews.add(root)
             }
+
             is TextView -> {
                 root.setTag(R.id.original_typeface, root.typeface)
                 root.setTag(R.id.original_text_color, root.currentTextColor)
@@ -572,6 +593,7 @@ class ClockStyle @JvmOverloads constructor(
             COLOR_MODE_ACCENT -> context.getColor(
                 resources.getIdentifier("system_accent1_100", "color", "android")
             )
+
             COLOR_MODE_CUSTOM -> customColor
             else -> context.getColor(android.R.color.white)
         }
@@ -660,18 +682,21 @@ class ClockStyle @JvmOverloads constructor(
             val originalColor = tc.getTag(R.id.original_text_color) as? Int ?: tc.currentTextColor
             val isWhiteOriginal = (originalColor and 0x00FFFFFF) == (whiteColor and 0x00FFFFFF)
             when {
-                isDozing -> {
-                    clearGradientFromView(tc)
-                    tc.setTextColor(whiteColor)
-                }
                 !isWhiteOriginal -> {
                     clearGradientFromView(tc)
                     tc.setTextColor(originalColor)
                 }
+
+                isDozing -> {
+                    clearGradientFromView(tc)
+                    tc.setTextColor(whiteColor)
+                }
+
                 useGradient -> {
                     tc.setTextColor(Color.WHITE)
                     applyGradientToView(tc)
                 }
+
                 else -> {
                     clearGradientFromView(tc)
                     tc.setTextColor(resolveClockColor())
@@ -685,18 +710,21 @@ class ClockStyle @JvmOverloads constructor(
             val originalColor = tv.getTag(R.id.original_text_color) as? Int ?: tv.currentTextColor
             val isWhiteOriginal = (originalColor and 0x00FFFFFF) == (whiteColor and 0x00FFFFFF)
             when {
-                isDozing -> {
-                    clearGradientFromView(tv)
-                    tv.setTextColor(whiteColor)
-                }
                 !isWhiteOriginal -> {
                     clearGradientFromView(tv)
                     tv.setTextColor(originalColor)
                 }
+
+                isDozing -> {
+                    clearGradientFromView(tv)
+                    tv.setTextColor(whiteColor)
+                }
+
                 useGradient -> {
                     tv.setTextColor(Color.WHITE)
                     applyGradientToView(tv)
                 }
+
                 else -> {
                     clearGradientFromView(tv)
                     tv.setTextColor(resolveClockColor())
@@ -798,13 +826,13 @@ class ClockStyle @JvmOverloads constructor(
 
         val density = resources.displayMetrics.density.takeIf { it > 0f } ?: 1f
         val riseAmp = WOBBLE_RISE_DP * density * base
-        val ty0 = Keyframe.ofFloat(0.00f,  0f)
+        val ty0 = Keyframe.ofFloat(0.00f, 0f)
         val ty1 = Keyframe.ofFloat(0.18f, -riseAmp)
         val ty2 = Keyframe.ofFloat(0.36f, -riseAmp * 0.44f)
         val ty3 = Keyframe.ofFloat(0.52f, -riseAmp * 0.21f)
         val ty4 = Keyframe.ofFloat(0.66f, -riseAmp * 0.09f)
         val ty5 = Keyframe.ofFloat(0.78f, -riseAmp * 0.04f)
-        val ty6 = Keyframe.ofFloat(1.00f,  0f)   
+        val ty6 = Keyframe.ofFloat(1.00f, 0f)
         val pvhY = PropertyValuesHolder.ofKeyframe("translationY", ty0, ty1, ty2, ty3, ty4, ty5, ty6)
 
         val sx0 = Keyframe.ofFloat(0.00f, base * 1.000f)
@@ -835,6 +863,7 @@ class ClockStyle @JvmOverloads constructor(
                     clearWobbleGlow()
                     wobbleAnimator = null
                 }
+
                 override fun onAnimationCancel(animation: Animator) {
                     view.translationY = 0f
                     view.scaleX = getScaleFactor()
@@ -1029,23 +1058,56 @@ class ClockStyle @JvmOverloads constructor(
         private val NO_COLOR_CLOCKS = hashSetOf(1, 2, 25, 26)
         private val NO_HORIZONTAL_MARGIN_CLOCKS = hashSetOf(45, 73, 74)
 
-        @JvmField val CLOCK_SOURCE_KEY: String = Settings.Secure.LOCKSCREEN_CLOCK_SOURCE
-        @JvmField val CLOCK_STYLE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_STYLE
-        @JvmField val LAST_CHOSEN_CLOCK_STYLE_KEY: String = Settings.Secure.LAST_CHOSEN_CUSTOM_CLOCK_STYLE
-        @JvmField val CLOCK_COLOR_MODE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_COLOR_MODE
-        @JvmField val CLOCK_CUSTOM_COLOR_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_CUSTOM_COLOR
-        @JvmField val CLOCK_TEXT_OPACITY_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_OPACITY
-        @JvmField val CLOCK_FRAME_MARGIN_TOP_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_TOP
-        @JvmField val CLOCK_SIZE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_SIZE
-        @JvmField val CLOCK_AOD_ANIM_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_AOD_ANIM
-        @JvmField val CLOCK_ALBUM_ART_COLOR_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_ALBUM_ART_COLOR
-        @JvmField val CLOCK_WOBBLE_ON_CHARGE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_WOBBLE_ON_CHARGE
-        @JvmField val CLOCK_FRAME_MARGIN_START_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_START
-        @JvmField val CLOCK_GRADIENT_ENABLED_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_ENABLED
-        @JvmField val CLOCK_GRADIENT_COLOR_START_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_COLOR_START
-        @JvmField val CLOCK_GRADIENT_COLOR_END_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_COLOR_END
-        @JvmField val CLOCK_GRADIENT_ANCHOR_Y_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_ANCHOR_Y
-        @JvmField val CLOCK_GRADIENT_RADIUS_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_RADIUS
+        @JvmField
+        val CLOCK_SOURCE_KEY: String = Settings.Secure.LOCKSCREEN_CLOCK_SOURCE
+
+        @JvmField
+        val CLOCK_STYLE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_STYLE
+
+        @JvmField
+        val LAST_CHOSEN_CLOCK_STYLE_KEY: String = Settings.Secure.LAST_CHOSEN_CUSTOM_CLOCK_STYLE
+
+        @JvmField
+        val CLOCK_COLOR_MODE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_COLOR_MODE
+
+        @JvmField
+        val CLOCK_CUSTOM_COLOR_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_CUSTOM_COLOR
+
+        @JvmField
+        val CLOCK_TEXT_OPACITY_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_OPACITY
+
+        @JvmField
+        val CLOCK_FRAME_MARGIN_TOP_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_TOP
+
+        @JvmField
+        val CLOCK_SIZE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_SIZE
+
+        @JvmField
+        val CLOCK_AOD_ANIM_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_AOD_ANIM
+
+        @JvmField
+        val CLOCK_ALBUM_ART_COLOR_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_ALBUM_ART_COLOR
+
+        @JvmField
+        val CLOCK_WOBBLE_ON_CHARGE_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_WOBBLE_ON_CHARGE
+
+        @JvmField
+        val CLOCK_FRAME_MARGIN_START_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_MARGIN_START
+
+        @JvmField
+        val CLOCK_GRADIENT_ENABLED_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_ENABLED
+
+        @JvmField
+        val CLOCK_GRADIENT_COLOR_START_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_COLOR_START
+
+        @JvmField
+        val CLOCK_GRADIENT_COLOR_END_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_COLOR_END
+
+        @JvmField
+        val CLOCK_GRADIENT_ANCHOR_Y_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_ANCHOR_Y
+
+        @JvmField
+        val CLOCK_GRADIENT_RADIUS_KEY: String = Settings.Secure.LOCK_SCREEN_CUSTOM_CLOCK_GRADIENT_RADIUS
 
         const val COLOR_MODE_DEFAULT = "default"
         const val COLOR_MODE_ACCENT = "accent"
