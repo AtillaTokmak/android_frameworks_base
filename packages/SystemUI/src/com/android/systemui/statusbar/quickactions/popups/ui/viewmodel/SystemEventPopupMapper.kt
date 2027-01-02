@@ -47,7 +47,7 @@ class SystemEventPopupMapper @Inject constructor(
 
     private fun loadAppIcon(sbn: StatusBarNotification): Drawable? = try {
         val appContext = if (sbn.user == UserHandle.ALL) context
-            else context.createContextAsUser(sbn.user, 0)
+        else context.createContextAsUser(sbn.user, 0)
         appContext.packageManager.getApplicationIcon(sbn.packageName)
     } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
         null
@@ -57,7 +57,7 @@ class SystemEventPopupMapper @Inject constructor(
         val status = BatteryStatus(intent)
         if (!status.isPluggedIn) return emptyList()
 
-        val divider = 1
+        val divider = 1000
         val locale = context.resources.configuration.locales[0]
         val maxChargingCurrent = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_CURRENT, -1)
         val voltage = intent.getIntExtra(BatteryManager.EXTRA_MAX_CHARGING_VOLTAGE, -1)
@@ -65,33 +65,43 @@ class SystemEventPopupMapper @Inject constructor(
             val currentMa = if (maxChargingCurrent > 0) (maxChargingCurrent / divider).toFloat() else -1f
             if (currentMa > 0f) {
                 val useAmps = currentMa >= 1000f
-                add(ChargingDetailModel(
-                    label = context.getString(PenguinR.string.dynamic_island_charging_current),
-                    value = String.format(locale, if (useAmps) "%.1f" else "%.0f",
-                        if (useAmps) currentMa / 1000f else currentMa),
-                    unit = if (useAmps) "A" else "mA",
-                ))
+                add(
+                    ChargingDetailModel(
+                        label = context.getString(PenguinR.string.dynamic_island_charging_current),
+                        value = String.format(
+                            locale, if (useAmps) "%.1f" else "%.0f",
+                            if (useAmps) currentMa / 1000f else currentMa
+                        ),
+                        unit = if (useAmps) "A" else "mA",
+                    )
+                )
             }
             if (status.maxChargingWattage > 0 && voltage > 0) {
-                add(ChargingDetailModel(
-                    label = context.getString(PenguinR.string.dynamic_island_charging_power),
-                    value = String.format(locale, "%.1f", status.maxChargingWattage.toFloat() / divider / 1000f),
-                    unit = "W",
-                ))
+                add(
+                    ChargingDetailModel(
+                        label = context.getString(PenguinR.string.dynamic_island_charging_power),
+                        value = String.format(locale, "%.1f", status.maxChargingWattage.toFloat() / divider / 1000f),
+                        unit = "W",
+                    )
+                )
             }
             if (voltage > 0) {
-                add(ChargingDetailModel(
-                    label = context.getString(PenguinR.string.dynamic_island_charging_voltage),
-                    value = String.format(locale, "%.1f", voltage.toFloat() / 1000000f),
-                    unit = "V",
-                ))
+                add(
+                    ChargingDetailModel(
+                        label = context.getString(PenguinR.string.dynamic_island_charging_voltage),
+                        value = String.format(locale, "%.1f", voltage.toFloat() / 1000000f),
+                        unit = "V",
+                    )
+                )
             }
             if (status.temperature > 0) {
-                add(ChargingDetailModel(
-                    label = context.getString(PenguinR.string.dynamic_island_charging_temperature),
-                    value = String.format(locale, "%.1f", status.temperature.toFloat() / 10f),
-                    unit = "°C",
-                ))
+                add(
+                    ChargingDetailModel(
+                        label = context.getString(PenguinR.string.dynamic_island_charging_temperature),
+                        value = String.format(locale, "%.1f", status.temperature.toFloat() / 10f),
+                        unit = "°C",
+                    )
+                )
             }
         }
     }
@@ -142,9 +152,12 @@ class SystemEventPopupMapper @Inject constructor(
                 }
             }
         }
+
         fun open(intent: PendingIntent?, label: String? = null, emphasized: Boolean = false) {
-            intent.toActivityLaunchAction(activityStarter, activityIntentHelper,
-                lockscreenUserManager, keyguardStateController)?.let {
+            intent.toActivityLaunchAction(
+                activityStarter, activityIntentHelper,
+                lockscreenUserManager, keyguardStateController
+            )?.let {
                 actions += PopupActionModel(
                     label ?: context.getString(PenguinR.string.dynamic_island_event_open),
                     it,
@@ -158,16 +171,22 @@ class SystemEventPopupMapper @Inject constructor(
                 prominentText = "${event.level}%"
                 pulse = event.isCharging
                 progress = event.level / 100f
-                context.getString(if (event.isWireless) PenguinR.string.dynamic_island_event_wireless_charging
-                    else PenguinR.string.dynamic_island_event_charging) to
-                    listOfNotNull(event.timeRemaining,
-                        context.getString(PenguinR.string.dynamic_island_event_battery_saver).takeIf { event.isPowerSave })
-                        .joinToString(" · ")
+                context.getString(
+                    if (event.isWireless) PenguinR.string.dynamic_island_event_wireless_charging
+                    else PenguinR.string.dynamic_island_event_charging
+                ) to
+                        listOfNotNull(
+                            event.timeRemaining,
+                            context.getString(PenguinR.string.dynamic_island_event_battery_saver)
+                                .takeIf { event.isPowerSave })
+                            .joinToString(" · ")
             }
+
             is IslandEvent.BiometricUnlock -> {
                 iconRes = PenguinR.drawable.dynamic_island_unlock
                 context.getString(PenguinR.string.dynamic_island_event_unlocked) to event.sourceName
             }
+
             is IslandEvent.Bluetooth -> {
                 prominentText = "${event.batteryLevel}%".takeIf { event.batteryLevel >= 0 }
                 progress = event.batteryLevel.takeIf { it >= 0 }?.div(100f)
@@ -201,45 +220,62 @@ class SystemEventPopupMapper @Inject constructor(
                     context.getString(PenguinR.string.dynamic_island_event_disconnect), { disconnect(event.address) })
                 event.deviceName to event.deviceTypeLabel.ifBlank { context.getString(PenguinR.string.dynamic_island_event_connected) }
             }
+
             is IslandEvent.Hotspot -> {
                 iconRes = PenguinR.drawable.dynamic_island_hotspot
                 context.getString(PenguinR.string.dynamic_island_event_hotspot) to
-                    context.getString(PenguinR.string.dynamic_island_event_connected_devices, event.numDevices)
+                        context.getString(PenguinR.string.dynamic_island_event_connected_devices, event.numDevices)
             }
+
             is IslandEvent.Vpn -> context.getString(PenguinR.string.dynamic_island_event_vpn) to
-                context.getString(if (event.isValidated) PenguinR.string.dynamic_island_event_connected
-                    else PenguinR.string.dynamic_island_event_connecting)
+                    context.getString(
+                        if (event.isValidated) PenguinR.string.dynamic_island_event_connected
+                        else PenguinR.string.dynamic_island_event_connecting
+                    )
+
             is IslandEvent.RingerMode -> {
-                listOf(PenguinR.string.dynamic_island_event_ring to AudioManager.RINGER_MODE_NORMAL,
+                listOf(
+                    PenguinR.string.dynamic_island_event_ring to AudioManager.RINGER_MODE_NORMAL,
                     PenguinR.string.dynamic_island_event_vibrate to AudioManager.RINGER_MODE_VIBRATE,
-                    PenguinR.string.dynamic_island_event_silent to AudioManager.RINGER_MODE_SILENT)
+                    PenguinR.string.dynamic_island_event_silent to AudioManager.RINGER_MODE_SILENT
+                )
                     .filter { (_, mode) -> mode != AudioManager.RINGER_MODE_VIBRATE || canVibrate }
                     .forEach { (label, mode) ->
-                    actions += PopupActionModel(context.getString(label), { setRinger(mode) }, emphasized = mode == event.mode)
-                }
+                        actions += PopupActionModel(
+                            context.getString(label),
+                            { setRinger(mode) },
+                            emphasized = mode == event.mode
+                        )
+                    }
                 iconRes = when (event.mode) {
                     AudioManager.RINGER_MODE_VIBRATE -> PenguinR.drawable.dynamic_island_vibrate
                     AudioManager.RINGER_MODE_SILENT -> PenguinR.drawable.dynamic_island_silent
                     else -> PenguinR.drawable.dynamic_island_ringer
                 }
-                context.getString(when (event.mode) {
-                    AudioManager.RINGER_MODE_VIBRATE -> PenguinR.string.dynamic_island_event_vibrate
-                    AudioManager.RINGER_MODE_SILENT -> PenguinR.string.dynamic_island_event_silent
-                    else -> PenguinR.string.dynamic_island_event_ring
-                }) to ""
+                context.getString(
+                    when (event.mode) {
+                        AudioManager.RINGER_MODE_VIBRATE -> PenguinR.string.dynamic_island_event_vibrate
+                        AudioManager.RINGER_MODE_SILENT -> PenguinR.string.dynamic_island_event_silent
+                        else -> PenguinR.string.dynamic_island_event_ring
+                    }
+                ) to ""
             }
+
             is IslandEvent.Clipboard -> {
                 iconRes = PenguinR.drawable.dynamic_island_clipboard
                 context.getString(PenguinR.string.dynamic_island_event_clipboard) to event.preview
             }
+
             is IslandEvent.Call -> {
                 icon = event.callerPhoto ?: event.appIcon
                 iconRes = android.R.drawable.sym_action_call
                 notificationActions(event.actions)
                 open(event.sbn.notification.contentIntent)
                 (event.callerName ?: event.number ?: context.getString(PenguinR.string.dynamic_island_event_call)) to
-                    (event.sbn.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString().orEmpty())
+                        (event.sbn.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
+                            .orEmpty())
             }
+
             is IslandEvent.Notification -> {
                 appName = event.conversationTitle?.takeIf {
                     it.isNotBlank() && !it.equals(event.title, ignoreCase = true)
@@ -274,9 +310,11 @@ class SystemEventPopupMapper @Inject constructor(
                     context.getString(android.R.string.cancel),
                     { dismissNotification(event) },
                 )
-                if (event.progress >= 0 && event.progressMax > 0) progress = event.progress.toFloat() / event.progressMax
+                if (event.progress >= 0 && event.progressMax > 0) progress =
+                    event.progress.toFloat() / event.progressMax
                 (event.senderName ?: event.title ?: event.appName) to event.text.orEmpty()
             }
+
             is IslandEvent.PromotedOngoing -> {
                 iconRes = PenguinR.drawable.dynamic_island_notification
                 appName = event.appName
@@ -288,6 +326,7 @@ class SystemEventPopupMapper @Inject constructor(
                 progress = event.progress.takeIf { it >= 0f }
                 event.title.ifBlank { event.appName } to event.text
             }
+
             is IslandEvent.Timer -> {
                 iconRes = PenguinR.drawable.ic_dynamic_island_alarm
                 icon = event.appIcon
@@ -297,23 +336,28 @@ class SystemEventPopupMapper @Inject constructor(
                 timerPaused = event.isPaused
                 context.getString(PenguinR.string.dynamic_island_event_timer) to event.label
             }
+
             is IslandEvent.AudioRecording -> {
                 pulse = event.state == com.android.systemui.islandevents.model.RecordingState.RECORDING
-                prominentText = context.getString(when (event.state) {
-                    com.android.systemui.islandevents.model.RecordingState.RECORDING -> PenguinR.string.dynamic_island_event_recording
-                    com.android.systemui.islandevents.model.RecordingState.PAUSED -> PenguinR.string.dynamic_island_event_paused
-                    com.android.systemui.islandevents.model.RecordingState.SAVED -> PenguinR.string.dynamic_island_event_saved
-                })
+                prominentText = context.getString(
+                    when (event.state) {
+                        com.android.systemui.islandevents.model.RecordingState.RECORDING -> PenguinR.string.dynamic_island_event_recording
+                        com.android.systemui.islandevents.model.RecordingState.PAUSED -> PenguinR.string.dynamic_island_event_paused
+                        com.android.systemui.islandevents.model.RecordingState.SAVED -> PenguinR.string.dynamic_island_event_saved
+                    }
+                )
                 icon = event.appIcon
                 notificationActions(event.actions)
                 context.getString(PenguinR.string.dynamic_island_event_recording) to event.appName
             }
+
             is IslandEvent.NowPlaying -> {
                 icon = event.appIcon
                 notificationActions(event.actions)
                 open(event.sbn?.notification?.contentIntent)
                 event.songTitle to event.artist
             }
+
             is IslandEvent.AppSwitch -> {
                 val previous = event.previousApp ?: event.recentApps.firstOrNull() ?: return null
                 icon = previous.appIcon
@@ -323,6 +367,7 @@ class SystemEventPopupMapper @Inject constructor(
                 }
                 context.getString(PenguinR.string.dynamic_island_event_recent_apps) to previous.appName
             }
+
             else -> return null
         }
         val compactIcon = when (event) {
@@ -330,9 +375,11 @@ class SystemEventPopupMapper @Inject constructor(
             is IslandEvent.BiometricUnlock, is IslandEvent.Call,
             is IslandEvent.Hotspot, is IslandEvent.RingerMode, is IslandEvent.AppSwitch ->
                 Icon.Resource(iconRes, null)
+
             is IslandEvent.Timer -> Icon.Resource(PenguinR.drawable.ic_dynamic_island_alarm, null)
             is IslandEvent.Notification -> (chipDrawable ?: icon)?.let { Icon.Loaded(it, null) }
                 ?: Icon.Resource(PenguinR.drawable.dynamic_island_notification, null)
+
             else -> (chipDrawable ?: icon)?.let { Icon.Loaded(it, null) } ?: Icon.Resource(iconRes, null)
         }
         val compactNotificationsOnly = android.provider.Settings.Secure.getIntForUser(
@@ -341,18 +388,22 @@ class SystemEventPopupMapper @Inject constructor(
             1,
             UserHandle.USER_CURRENT,
         ) == 1
-        val description = listOfNotNull(title, text, prominentText).distinct().filter { it.isNotBlank() }.joinToString(": ")
+        val description =
+            listOfNotNull(title, text, prominentText).distinct().filter { it.isNotBlank() }.joinToString(": ")
         return PopupChipModel.Shown(
             chipId = PopupChipId.SystemEvent(event.id),
-            icons = listOf(ChipIcon(
-                icon = compactIcon,
-                tint = compactIcon is Icon.Resource,
-            )),
+            icons = listOf(
+                ChipIcon(
+                    icon = compactIcon,
+                    tint = compactIcon is Icon.Resource,
+                )
+            ),
             chipText = when (event) {
                 is IslandEvent.Charging -> "${event.level}%"
                 is IslandEvent.Call -> title.take(12)
                 is IslandEvent.BiometricUnlock,
                 is IslandEvent.Clipboard -> null
+
                 is IslandEvent.Notification -> when {
                     indeterminate -> null
                     progress != null -> "${(progress.coerceIn(0f, 1f) * 100).toInt()}%"
@@ -368,8 +419,10 @@ class SystemEventPopupMapper @Inject constructor(
                         else combined.ifEmpty { notificationCount.toString() }
                     }
                 }
+
                 is IslandEvent.PromotedOngoing -> if (indeterminate) null
-                    else progress?.let { "${(it.coerceIn(0f, 1f) * 100).toInt()}%" }
+                else progress?.let { "${(it.coerceIn(0f, 1f) * 100).toInt()}%" }
+
                 is IslandEvent.Bluetooth -> null
                 is IslandEvent.Hotspot -> event.numDevices.toString()
                 is IslandEvent.AppSwitch -> event.recentApps.size.toString()
@@ -405,8 +458,8 @@ class SystemEventPopupMapper @Inject constructor(
                 timerPaused = timerPaused,
                 indeterminate = indeterminate,
                 icon = if (event is IslandEvent.RingerMode) Icon.Resource(iconRes, null)
-                    else icon?.let { Icon.Loaded(it, null) }
-                        ?: if (event is IslandEvent.Timer) Icon.Resource(iconRes, null) else null,
+                else icon?.let { Icon.Loaded(it, null) }
+                    ?: if (event is IslandEvent.Timer) Icon.Resource(iconRes, null) else null,
                 appName = appName,
                 prominentText = prominentText.takeIf { bluetoothBatteries.isEmpty() },
                 pulse = pulse,
