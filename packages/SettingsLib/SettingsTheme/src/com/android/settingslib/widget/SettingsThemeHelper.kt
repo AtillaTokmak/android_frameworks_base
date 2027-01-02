@@ -40,7 +40,7 @@ object SettingsThemeHelper {
             return false
         }
         // Enable if overridden by system property
-        if (getPropBoolean(context, IS_EXPRESSIVE_DESIGN_ENABLED, false)) {
+        if (getPropBoolean(context, IS_EXPRESSIVE_DESIGN_ENABLED, true)) {
             return true
         }
         // Allow the activity to override.
