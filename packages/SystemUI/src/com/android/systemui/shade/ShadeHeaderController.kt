@@ -134,17 +134,23 @@ constructor(
         const val TRACK_NAME = "ShadeHeaderController"
 
         /** IDs for transitions and constraints for the [MotionLayout]. */
-        @VisibleForTesting internal val HEADER_TRANSITION_ID = R.id.header_transition
+        @VisibleForTesting
+        internal val HEADER_TRANSITION_ID = R.id.header_transition
 
         @VisibleForTesting
         internal val LARGE_SCREEN_HEADER_TRANSITION_ID = R.id.large_screen_header_transition
-        @VisibleForTesting internal val QQS_HEADER_CONSTRAINT = R.id.qqs_header_constraint
-        @VisibleForTesting internal val QS_HEADER_CONSTRAINT = R.id.qs_header_constraint
+
+        @VisibleForTesting
+        internal val QQS_HEADER_CONSTRAINT = R.id.qqs_header_constraint
+
+        @VisibleForTesting
+        internal val QS_HEADER_CONSTRAINT = R.id.qs_header_constraint
 
         @VisibleForTesting
         internal val LARGE_SCREEN_HEADER_CONSTRAINT = R.id.large_screen_header_constraint
 
-        @VisibleForTesting internal val DEFAULT_CLOCK_INTENT = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        @VisibleForTesting
+        internal val DEFAULT_CLOCK_INTENT = Intent(AlarmClock.ACTION_SHOW_ALARMS)
 
         private fun Int.stateToString() =
             when (this) {
@@ -594,6 +600,10 @@ constructor(
         }
     }
 
+    fun setColorCCAlpha(alpha: Float) {
+        header.alpha = alpha.coerceIn(0f, 1f)
+    }
+
     private fun updateTransition() {
         if (largeScreenActive) {
             logInstantEvent("Large screen constraints set")
@@ -707,7 +717,8 @@ constructor(
         }
     }
 
-    @VisibleForTesting internal fun simulateViewDetached() = this.onViewDetached()
+    @VisibleForTesting
+    internal fun simulateViewDetached() = this.onViewDetached()
 
     inner class CustomizerAnimationListener(private val enteringCustomizing: Boolean) :
         AnimatorListenerAdapter() {

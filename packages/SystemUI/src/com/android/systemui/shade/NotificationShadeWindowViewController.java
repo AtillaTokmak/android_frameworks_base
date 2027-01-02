@@ -532,6 +532,20 @@ public class NotificationShadeWindowViewController implements Dumpable {
                 return intercepted;
             }
 
+            private boolean isTouchOnKeyguardDynamicIsland(MotionEvent ev) {
+                View island = mView.findViewWithTag("keyguard_dynamic_island");
+                if (island == null || !island.isShown()
+                        || island.getWidth() <= 0 || island.getHeight() <= 0) {
+                    return false;
+                }
+                int[] loc = new int[2];
+                island.getLocationOnScreen(loc);
+                float rx = ev.getRawX();
+                float ry = ev.getRawY();
+                return rx >= loc[0] && rx <= loc[0] + island.getWidth()
+                        && ry >= loc[1] && ry <= loc[1] + island.getHeight();
+            }
+
             private boolean shouldInterceptTouchEventInternal(MotionEvent ev) {
                 mLastInterceptWasDragDownHelper = false;
                 // When the device starts dozing, there's a delay before the device's display state
@@ -566,9 +580,10 @@ public class NotificationShadeWindowViewController implements Dumpable {
                         // When on lockscreen, if the touch originates at the top of the screen go
                         // directly to QS and not the shade
                         if (mStatusBarStateController.getState() == KEYGUARD
+                                && !isTouchOnKeyguardDynamicIsland(ev)
                                 && mQuickSettingsController.shouldQuickSettingsIntercept(
                                     ev.getX(), ev.getY(), 0, ev)) {
-                            mShadeLogger.d("NSWVC: QS intercepted");
+                                mShadeLogger.d("NSWVC: QS intercepted");
                             return true;
                         }
 

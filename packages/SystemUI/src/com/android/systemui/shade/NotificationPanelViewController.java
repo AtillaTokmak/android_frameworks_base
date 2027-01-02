@@ -898,6 +898,8 @@ public final class NotificationPanelViewController implements
         }
 
         mTapAgainViewController.init();
+        com.android.systemui.qs.colorcc.ColorCCBridge.setHeaderAlphaListener(
+                v -> mShadeHeaderController.setColorCCAlpha(v));
         mShadeHeaderController.init();
         mShadeHeaderController.setShadeCollapseAction(
                 () -> collapse(/* delayed= */ false , /* speedUpFactor= */ 1.0f));
@@ -1378,11 +1380,6 @@ public final class NotificationPanelViewController implements
     @VisibleForTesting
     void flingToHeight(float vel, boolean expand, float target,
             float collapseSpeedUpFactor, boolean expandBecauseOfFalsing) {
-        if (mBarState == KEYGUARD) {
-            android.util.Log.d("ColorCC", "NPV_FLING expand=" + expand
-                    + " vel=" + vel + " target=" + target
-                    + " frac=" + mExpandedFraction, new Throwable());
-        }
         mQsController.setLastShadeFlingWasExpanding(expand);
         mHeadsUpTouchHelper.notifyFling(!expand);
         mKeyguardStateController.notifyPanelFlingStart(!expand /* flingingToDismiss */);
@@ -1705,6 +1702,13 @@ public final class NotificationPanelViewController implements
     //TODO(b/270981268): allow cancelling back animation mid-flight
     @Override
     public void onBackPressed() {
+        if (com.android.systemui.qs.colorcc.ColorCCBridge.handleBack()) {
+            return;
+        }
+        if (com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(mView.getContext())
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()) {
+            com.android.systemui.qs.colorcc.ColorCCBridge.animateKeyguardClose();
+        }
         closeQsIfPossible();
     }
 

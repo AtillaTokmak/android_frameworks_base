@@ -3596,7 +3596,7 @@ public final class Panel extends FrameLayout {
         while (it.hasNext()) {
             for (Body body : (List<Body>) it.next()) {
                 if (this.closing) {
-                    f2 = 0.68f - ((this.lastRow - (body.header ? -1 : body.row)) * CLOSE_STEP);
+                    f2 = 0.68f - ((this.lastRow - (body.header ? 0 : body.row)) * CLOSE_STEP);
                     f3 = CLOSE_SPAN;
                 } else {
                     f2 = body.header ? 0.0f : (body.row * STAGGER_STEP) + STAGGER_START;

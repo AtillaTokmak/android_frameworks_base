@@ -707,19 +707,6 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
                         && !hideForBypass
                         && !mDisableStateTracker.isDisabled()
                         ? View.VISIBLE : View.INVISIBLE;
-        if (newVisibility != View.VISIBLE && !mDozing
-                && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(mView.getContext())) {
-            android.util.Log.d("ColorCC",
-                    "KSBV_HIDE alpha=" + newAlpha
-                            + " contents=" + getKeyguardContentsAlpha()
-                            + " drag=" + mShadeViewStateProvider.getLockscreenShadeDragProgress()
-                            + " exp=" + mExplicitAlpha
-                            + " anim=" + mKeyguardStatusBarAnimateAlpha
-                            + " hun=" + mKeyguardHeadsUpShowingAmount
-                            + " bouncer=" + mKeyguardStateController.isPrimaryBouncerShowing()
-                            + " bypass=" + hideForBypass
-                            + " dis=" + mDisableStateTracker.isDisabled());
-        }
         updateViewState(newAlpha, newVisibility);
     }
     /**
@@ -737,19 +724,6 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
         mView.setAlpha(alpha);
         mView.setAlpha(alpha);
         mView.setVisibility(visibility);
-        mView.post(() -> {
-            if (mView.isShown()) return;
-            StringBuilder sb = new StringBuilder("KSBV_PARENT");
-            Object v = mView;
-            while (v instanceof View) {
-                View view = (View) v;
-                sb.append(" > ").append(view.getClass().getSimpleName())
-                    .append("#").append(Integer.toHexString(view.getId()))
-                    .append(" vis=").append(view.getVisibility());
-                v = view.getParent();
-            }
-            android.util.Log.d("ColorCC", sb.toString());
-        });
     }
 
     /**

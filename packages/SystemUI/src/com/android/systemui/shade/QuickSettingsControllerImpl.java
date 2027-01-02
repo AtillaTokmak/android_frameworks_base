@@ -1186,7 +1186,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                                     boolean isDarkKg = (mPanelView.getResources().getConfiguration().uiMode & 48) == 32;
                                     boolean kgControlsOpen = getExpanded()
                                             && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage();
-                                    mNotificationStackScrollLayoutController.setShouldShowShelfOnly(false);
+                                    mNotificationStackScrollLayoutController.setShouldShowShelfOnly(!getExpanded());
                                     if (kgControlsOpen) {
                                         if (nsslView.getVisibility() != android.view.View.INVISIBLE) {
                                             nsslView.setVisibility(android.view.View.INVISIBLE);
@@ -1241,7 +1241,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                     if (nsslView.getVisibility() != android.view.View.VISIBLE) {
                         nsslView.setVisibility(android.view.View.VISIBLE);
                     }
-                    nsslView.setAlpha(MathUtils.constrain(1f - controlsFrac * 1.15f, 0f, 1f));
+                    nsslView.setAlpha(MathUtils.constrain(1f - controlsFrac * 2.6f, 0f, 1f));
                     nsslView.setTranslationX(-controlsFrac * Math.max(1, mPanelView.getWidth()) * 0.35f);
                     if (controlsFrac > 0.01f) {
                         mShadeHeaderController.setShadeExpandedFraction(1f);
@@ -1249,7 +1249,7 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         mShadeHeaderController.setQsVisible(true);
                     }
                 } else if (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
-                        && getExpanded()) {
+                        && (getExpanded() || mShadeExpandedFraction > 0.01f)) {
             mNotificationStackScrollLayoutController.setShouldShowShelfOnly(!mSplitShadeEnabled);
             nsslView.setAlpha(0f);
             nsslView.setTranslationX(0f);
@@ -1442,11 +1442,19 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
                         && (mBarState == KEYGUARD
                                 ? (getExpanded() && qsExpansionFraction > 0.01f)
                                 : mShadeExpandedFraction > 0.01f);
+        float colorCCFrac = mBarState != KEYGUARD
+            ? MathUtils.constrain(mShadeExpandedFraction * 2f - 1f, 0f, 1f)
+            : (com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages()
+                ? com.android.systemui.qs.colorcc.ColorCCBridge.getControlsVisibilityFraction()
+                : qsExpansionFraction);
+            if (mBarState == KEYGUARD) {
+                colorCCFrac = MathUtils.constrain(colorCCFrac * 1.5f, 0f, 1f);
+            }
         float shadeExpandedFraction = colorCCControls
-                ? 1f
-                : (mBarState == KEYGUARD ? getLockscreenShadeDragProgress() : mShadeExpandedFraction);
+            ? colorCCFrac
+            : (mBarState == KEYGUARD ? getLockscreenShadeDragProgress() : mShadeExpandedFraction);
         mShadeHeaderController.setShadeExpandedFraction(shadeExpandedFraction);
-        mShadeHeaderController.setQsExpandedFraction(colorCCControls ? 1f : qsExpansionFraction);
+        mShadeHeaderController.setQsExpandedFraction(colorCCControls ? colorCCFrac : qsExpansionFraction);
         mShadeHeaderController.setQsVisible(colorCCControls || mVisible);
 
         // Update the light bar
@@ -1455,6 +1463,12 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
         // Update full screen state
         setQsFullScreen(/* qsFullScreen = */ mFullyExpanded && !mSplitShadeEnabled);
         syncColorCCNotificationStackVisibility();
+        float headerAlpha = colorCCControls ? colorCCFrac : 1f;
+        if (!colorCCControls && mBarState != KEYGUARD
+                && com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()) {
+            headerAlpha = MathUtils.constrain(mShadeExpandedFraction * 2f - 1f, 0f, 1f);
+        }
+        mShadeHeaderController.setColorCCAlpha(headerAlpha);
     }
 
     float getLockscreenShadeDragProgress() {

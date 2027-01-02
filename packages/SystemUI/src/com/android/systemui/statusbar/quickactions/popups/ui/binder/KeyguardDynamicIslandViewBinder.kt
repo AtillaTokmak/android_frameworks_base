@@ -44,6 +44,7 @@ constructor(
 ) {
     fun bind(view: KeyguardStatusBarView) {
         val composeView = ComposeView(view.context).apply {
+            tag = "keyguard_dynamic_island"
             layoutParams =
                 RelativeLayout.LayoutParams(
                     RelativeLayout.LayoutParams.WRAP_CONTENT,

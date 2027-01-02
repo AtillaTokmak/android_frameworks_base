@@ -412,7 +412,11 @@ public final class ColorCCBridge {
                 sPageSwitchListener = listener;
             }
         private static boolean sKeyguardClosing;
+        private static java.util.function.Consumer<Float> sHeaderAlphaListener;
 
+        public static void setHeaderAlphaListener(java.util.function.Consumer<Float> l) {
+            sHeaderAlphaListener = l;
+        }
         public static void animateKeyguardClose() {
             final Panel p = panel;
             if (p == null) {
@@ -435,6 +439,7 @@ public final class ColorCCBridge {
                 float v = start * (1.0f - f);
                 qsExpansion = v;
                 shadeFraction = v;
+                if (sHeaderAlphaListener != null) sHeaderAlphaListener.accept(v);
                 p.onShadeExpansion(v);
                 p.requestUpdate();
                 p.postInvalidateOnAnimation();
@@ -773,8 +778,7 @@ public final class ColorCCBridge {
 
     static boolean noteGlassy(View view) {
         Glass.dark = (view.getResources().getConfiguration().uiMode & 48) == 32;
-        return notifGlass && !((Glass.look == 2 && !Glass.dark)
-                || view.getClass().getSimpleName().contains("Shelf"));
+        return notifGlass && !(Glass.look == 2 && !Glass.dark);
     }
 
     static String describe(Object obj) {
