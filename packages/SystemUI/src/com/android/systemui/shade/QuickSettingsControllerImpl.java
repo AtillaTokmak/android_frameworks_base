@@ -805,7 +805,9 @@ public class QuickSettingsControllerImpl implements QuickSettingsController, Dum
     private boolean isQsFalseTouch() {
         if (mPanelView != null
                 && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
-                        mPanelView.getContext())) {
+                        mPanelView.getContext())
+                && (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                        || com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages())) {
             return false;
         }
         if (mFalsingManager.isClassifierEnabled()) {

@@ -3020,6 +3020,8 @@ public final class NotificationPanelViewController implements
         if (mView != null
                 && com.android.systemui.qs.colorcc.ColorCCBridge.isColorCCEnabled(
                         mView.getContext())
+                && (com.android.systemui.qs.colorcc.ColorCCBridge.isShowingControlsPage()
+                        || com.android.systemui.qs.colorcc.ColorCCBridge.isSlidingPages())
                 && interactionType != Classifier.UNLOCK) {
             return false;
         }
